@@ -1,0 +1,20 @@
+# Visual Studio build output and intermediate folders
+DotProduct_x64/DotProduct_x64/
+x64/
+Debug/
+Release/
+.vs/
+
+# Compiled binaries and NASM object files
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.log
+*.tlog
+*.lastbuildstate
+
+# Visual Studio local user settings
+*.vcxproj.user
+*.suo
+*.user
