@@ -91,9 +91,17 @@ Machine: `<CPU model>`, `<RAM>`, `<OS>`, Visual Studio 2026.
 ## Analysis of Results
 **Correctness**: Found in both the Debug and Release builds, the x86-64 kernel matched the C kernel for every vector size (PASSED), and both of the deterministic sanity tests passed. The outputs were also close to the expected value (roughly m/4), since the average product of 2 uniform random values is [0,1) is 0.25. Both of the kernels accumulate in the same left-to-right order, using the same double-precision operations. This is to ensure that the results are expected to agree very closely.
 
-**Debug Mode**: In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0and the index in rax for the whole loop. And at n=2^20, the C kernel averaged [C ms]ms and the assembly kernel [ASM ms]ms, a speedup of ___. The assembly kernel ____.
+**Debug Mode**: In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0and the index in rax for the whole loop. And at n=2^20, the C kernel averaged [__]__ and the assembly kernel [___]___, a speedup of ___. The assembly kernel ____.
 
-<!-- Add analysis of results here -->
+**Release mode**: In Release mode, the compiler optimizes the C loop, and the gap _____. At n=2^20, C averaged [___] versus [___] for assembly  [___] .  [___] 
+
+**Effect of Vector Size:** The time grows roughly in proportion to n. From 2^20 to 2^24 is a 16x increase in elements and the time rose by about  [___], and from 2^24 to 2^__, the time rose by about  [___]. At the larger sizes, the 2 vectors (2*8 bytes * n) far exceed the CPU cache, so the kernel streams from main memory and is largely limited by memory bandwidth rather than by arithmetic. This is why the C and assembly times tend to converge at large n, especially in Release Mode.
+
+**Scalar Loop Limitation:** Both kernels use a single accumulator, so each addsd must wait for the previous one to finish (a loop-carried dependency). Neither kernel uses wider SIMD (SSE2 packed or AVX) or unrolling with multiple accumulators. Which is why neither approaches the machine's peak floating-point throughput. Possible improvements are unrolling with several accumulators, or using packed instructions such as mulpd/addpd or AVX vfmadd231pd.
+
+**Vector Size used for the Largest Test:** [____]
+
+**Conclusion:** The assembly kernel is [___]. For this memory-bound kernel, a good optimizing compiler produces code that is competitive with hand-written scalar assembly.
 
 ## Video Demonstration
 
