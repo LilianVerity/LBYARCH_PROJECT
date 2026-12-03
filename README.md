@@ -78,28 +78,28 @@ Machine: `<CPU model>`, `<RAM>`, `<OS>`, Visual Studio 2026.
 |---|-----------|-----------------|---------|-------------|
 | 2^20 | | | | |
 | 2^24 | | | | |
-| 2^30 (or reduced: 2^__) | | | | |
+| 2^30 (or reduced: 2^28) | | | | |
 
 ### Release Mode
 
 | n | C avg (ms) | x86-64 avg (ms) | Speedup | Correctness |
 |---|-----------|-----------------|---------|-------------|
-| 2^20 | | | | |
-| 2^24 | | | | |
-| 2^30 (or reduced: 2^__) | | | | |
+| 2^20 | 1.947760 | 1.753075 | 1.111x | PASSED |
+| 2^24 | 28.828115 | 28.348500 | 1.017x | PASSED |
+| 2^30 (or reduced: 2^28) | 553.707880 | 509.431435 | 1.087x | PASSED |
 
 ## Analysis of Results
 **Correctness**: Found in both the Debug and Release builds, the x86-64 kernel matched the C kernel for every vector size (PASSED), and both of the deterministic sanity tests passed. The outputs were also close to the expected value (roughly m/4), since the average product of 2 uniform random values is [0,1) is 0.25. Both of the kernels accumulate in the same left-to-right order, using the same double-precision operations. This is to ensure that the results are expected to agree very closely.
 
 **Debug Mode**: In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0and the index in rax for the whole loop. And at n=2^20, the C kernel averaged [__]__ and the assembly kernel [___]___, a speedup of ___. The assembly kernel ____.
 
-**Release mode**: In Release mode, the compiler optimizes the C loop, and the gap _____. At n=2^20, C averaged [___] versus [___] for assembly  [___] .  [___] 
+**Release mode**: In Release mode, the compiler optimizes the C loop, and the gap shrinks to a few percent. At n=2^20, C averaged 1.947760 ms versus 1.753075 ms for assembly (1.111x). At 2^24 it was 28.828115 ms versus 28.348500 ms (1.017x), and at 2^28 it was 553.707880 ms versus 509.431435 ms (1.087x). Floating-point addition is not associative, so without options like -ffast-math the compiler is not allowed to reorder the additions. It therefore cannot vectorize the loop or split the sum across several accumulators, and the optimized C loop keeps the same serial dependency chain as the hand-written assembly. The 2% to 11% differences are small and may partly come from loop overhead and run-to-run noise.
 
-**Effect of Vector Size:** The time grows roughly in proportion to n. From 2^20 to 2^24 is a 16x increase in elements and the time rose by about  [___], and from 2^24 to 2^__, the time rose by about  [___]. At the larger sizes, the 2 vectors (2*8 bytes * n) far exceed the CPU cache, so the kernel streams from main memory and is largely limited by memory bandwidth rather than by arithmetic. This is why the C and assembly times tend to converge at large n, especially in Release Mode.
+**Effect of Vector Size**: The time grows roughly in proportion to n. From 2^20 to 2^24 is a 16x increase in elements, and the time rose by about 14.8x for C and 16.2x for assembly. From 2^24 to 2^28 (another 16x), the time rose by about 19.2x for C and 18.0x for assembly. The time per element stays roughly constant (about 1.7 to 2.1 ns for both kernels), which suggests that the loop is limited mostly by the addsd dependency chain. At 2^28 the per-element time rises slightly (about 1.90 ns for assembly and 2.06 ns for C), and the 2 vectors (2*8 bytes * n = 4 GB) far exceed the CPU cache, so the kernel streams from main memory (about 8.4 GB/s for the assembly kernel). Because both kernels hit the same limits at large n, their times stay close together.
 
 **Scalar Loop Limitation:** Both kernels use a single accumulator, so each addsd must wait for the previous one to finish (a loop-carried dependency). Neither kernel uses wider SIMD (SSE2 packed or AVX) or unrolling with multiple accumulators. Which is why neither approaches the machine's peak floating-point throughput. Possible improvements are unrolling with several accumulators, or using packed instructions such as mulpd/addpd or AVX vfmadd231pd.
 
-**Vector Size used for the Largest Test:** [____]
+**Vector Size used for the Largest Test:** 2^28 (268,435,456 elements, about 4 GB for the two vectors). The requested 2^30 was reduced because it needs about 16 GB, which exceeds the available RAM.
 
 **Conclusion:** The assembly kernel is [___]. For this memory-bound kernel, a good optimizing compiler produces code that is competitive with hand-written scalar assembly.
 
