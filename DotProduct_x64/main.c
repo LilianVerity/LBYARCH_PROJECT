@@ -62,7 +62,7 @@ static int run_sanity_tests(void) {
 
 int main(void) {
     // Requested sizes: 2^20, 2^24, 2^30 (auto-reduced if 2^30 can't be allocated)
-    int powers[NUM_SIZES] = { 20, 24, 30 };
+    int powers[NUM_SIZES] = { 20, 24, 28 };
 
     // Results kept for the summary table
     int    used_power[NUM_SIZES] = { 0 };
