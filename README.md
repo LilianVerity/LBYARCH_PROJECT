@@ -89,6 +89,9 @@ Machine: `<CPU model>`, `<RAM>`, `<OS>`, Visual Studio 2026.
 | 2^30 (or reduced: 2^__) | | | | |
 
 ## Analysis of Results
+**Correctness**: Found in both the Debug and Release builds, the x86-64 kernel matched the C kernel for every vector size (PASSED), and both of the deterministic sanity tests passed. The outputs were also close to the expected value (roughly m/4), since the average product of 2 uniform random values is [0,1) is 0.25. Both of the kernels accumulate in the same left-to-right order, using the same double-precision operations. This is to ensure that the results are expected to agree very closely.
+
+**Debug Mode**: In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0and the index in rax for the whole loop. And at n=2^20, the C kernel averaged [C ms]ms and the assembly kernel [ASM ms]ms, a speedup of ___. The assembly kernel ____.
 
 <!-- Add analysis of results here -->
 
