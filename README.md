@@ -46,18 +46,32 @@ The kernel is implemented twice: once in **C** and once in **x86-64 assembly** u
 - **Calling convention (Windows x64):** `rcx = n`, `rdx = A`, `r8 = B`, `r9 = &sdot`.
 
 ## Correctness Check
-TODO: Add screenshot of the sanity check
 
 The C version serves as the sanity check answer key, and the x86-64 kernel output is verified against the C output.
 
-### Screenshot: C Version Output with Correctness Check
-TODO: Add the DEBUG and RELEASE screenshots here where the results highlighted are the C results
+The deterministic sanity tests (top of each run) both passed:
 
-<!-- Add screenshot here -->
+![Sanity tests](screenshots/release_c_results.png)
+
+### Screenshot: C Version Output with Correctness Check
+
+**Debug**
+
+![C Debug output](screenshots/debug_c_results.png)
+
+**Release**
+
+![C Release output](screenshots/release_c_results.png)
 
 ### Screenshot: x86-64 Version Output with Correctness Check
-TODO: Add the DEBUG and RELEASE screenshots here where the results highlighted are the x86-64 results
-<!-- Add screenshot here -->
+
+**Debug**
+
+![x86-64 Debug output](screenshots/debug_c_x86-64_results.png)
+
+**Release**
+
+![x86-64 Release output](screenshots/release_x86-64_results.png)
 
 ## Comparative Execution Time
 
