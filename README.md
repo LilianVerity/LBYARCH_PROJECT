@@ -49,9 +49,15 @@ The kernel is implemented twice: once in **C** and once in **x86-64 assembly** u
 
 The C version serves as the sanity check answer key, and the x86-64 kernel output is verified against the C output.
 
-The deterministic sanity tests (top of each run) both passed:
+### Screenshot: Sanity Tests and Full Output
 
-![Sanity tests](screenshots/release_c_results.png)
+**Debug**
+
+![Debug full output](screenshots/debug_ss.jpeg)
+
+**Release**
+
+![Release full output](screenshots/release_ss.jpeg)
 
 ### Screenshot: C Version Output with Correctness Check
 
@@ -74,8 +80,6 @@ The deterministic sanity tests (top of each run) both passed:
 ![x86-64 Release output](screenshots/release_x86-64_results.png)
 
 ## Comparative Execution Time
-
-TODO: Using the screenshots, add in here the results of both DEBUG and RELEASE
 
 Average of 20 runs per kernel (in milliseconds).
 
