@@ -71,35 +71,36 @@ Machine: AMD Ryzen 5 5500U (2.10 GHz), 8 GB RAM (7.34 GB usable), Windows 11 (64
 
 | n | C avg (ms) | x86-64 avg (ms) | Speedup | Correctness |
 |---|-----------|-----------------|---------|-------------|
-| 2^20 | | | | |
-| 2^24 | | | | |
-| 2^30 (or reduced: 2^28) | | | | |
+| 2^20 | 3.593420 | 1.116020 | 3.220x | PASSED |
+| 2^24 | 56.103480 | 18.119430 | 3.096x | PASSED |
+| 2^30 (or reduced: 2^28) | 1212.057045 | 279.627510 | 4.335x | PASSED |
 
 ### Release Mode
 
 | n | C avg (ms) | x86-64 avg (ms) | Speedup | Correctness |
 |---|-----------|-----------------|---------|-------------|
-| 2^20 | 1.947760 | 1.753075 | 1.111x | PASSED |
-| 2^24 | 28.828115 | 28.348500 | 1.017x | PASSED |
-| 2^30 (or reduced: 2^28) | 553.707880 | 509.431435 | 1.087x | PASSED |
+| 2^20 | 1.125140 | 1.109795 | 1.014x | PASSED |
+| 2^24 | 17.015500 | 16.864695 | 1.009x | PASSED |
+| 2^30 (or reduced: 2^28) | 811.902775 | 277.838580 | 2.922x | PASSED |
 
 ## Analysis of Results
-TODO: Finalize the Analysis of Results
 
-**Correctness**: Found in both the Debug and Release builds, the x86-64 kernel matched the C kernel for every vector size (PASSED), and both of the deterministic sanity tests passed. The outputs were also close to the expected value (roughly m/4), since the average product of 2 uniform random values is [0,1) is 0.25. Both of the kernels accumulate in the same left-to-right order, using the same double-precision operations. This is to ensure that the results are expected to agree very closely.
+**Correctness:** Found in both the Debug and Release builds, the x86-64 kernel matched the C kernel for every vector size (PASSED), and both of the deterministic sanity tests passed. The outputs were also close to the expected value (roughly n/4), since the average product of 2 uniform random values in [0,1) is 0.25. Both of the kernels accumulate in the same left-to-right order, using the same double-precision operations. This is to ensure that the results are expected to agree very closely.
 
-**Debug Mode**: In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0and the index in rax for the whole loop. And at n=2^20, the C kernel averaged [__]__ and the assembly kernel [___]___, a speedup of ___. The assembly kernel ____.
+**Debug Mode:** In Debug mode, the compiler applies no optimization. So, the C loop keeps its variables in memory and reloads them each iteration. The assembly kernel keeps the running sum in xmm0 and the index in rax for the whole loop. And at n=2^20, the C kernel averaged 3.593420 ms and the assembly kernel 1.116020 ms, a speedup of 3.220x. At 2^24 it was 56.103480 ms versus 18.119430 ms (3.096x), and at 2^28 it was 1212.057045 ms versus 279.627510 ms (4.335x). The assembly kernel was therefore about 3 to 4 times faster than the unoptimized C code. In per-element terms, the assembly kernel takes roughly 1.0 to 1.1 ns per element, while the Debug C kernel takes roughly 3.3 to 3.4 ns at the two smaller sizes, because of the extra loads and stores in its loop.
 
-**Release mode**: In Release mode, the compiler optimizes the C loop, and the gap shrinks to a few percent. At n=2^20, C averaged 1.947760 ms versus 1.753075 ms for assembly (1.111x). At 2^24 it was 28.828115 ms versus 28.348500 ms (1.017x), and at 2^28 it was 553.707880 ms versus 509.431435 ms (1.087x). Floating-point addition is not associative, so without options like -ffast-math the compiler is not allowed to reorder the additions. It therefore cannot vectorize the loop or split the sum across several accumulators, and the optimized C loop keeps the same serial dependency chain as the hand-written assembly. The 2% to 11% differences are small and may partly come from loop overhead and run-to-run noise.
+**Release mode:** In Release mode, the compiler optimizes the C loop, and the gap almost disappears. At n=2^20, C averaged 1.125140 ms versus 1.109795 ms for assembly (1.014x), and at 2^24 it was 17.015500 ms versus 16.864695 ms (1.009x). The two kernels are within about 1% of each other. Floating-point addition is not associative, so under the default floating-point settings the compiler is not allowed to reorder the additions. It therefore cannot vectorize the loop or split the sum across several accumulators, and the optimized C loop keeps the same serial dependency chain as the hand-written assembly. The assembly kernel is also nearly unchanged between builds (1.116020 ms in Debug versus 1.109795 ms in Release at 2^20), since the compiler setting only affects the C code. In other words, the Debug speedup mostly measures how slow unoptimized C is, rather than how fast the assembly is.
 
-**Effect of Vector Size**: The time grows roughly in proportion to n. From 2^20 to 2^24 is a 16x increase in elements, and the time rose by about 14.8x for C and 16.2x for assembly. From 2^24 to 2^28 (another 16x), the time rose by about 19.2x for C and 18.0x for assembly. The time per element stays roughly constant (about 1.7 to 2.1 ns for both kernels), which suggests that the loop is limited mostly by the addsd dependency chain. At 2^28 the per-element time rises slightly (about 1.90 ns for assembly and 2.06 ns for C), and the 2 vectors (2*8 bytes * n = 4 GB) far exceed the CPU cache, so the kernel streams from main memory (about 8.4 GB/s for the assembly kernel). Because both kernels hit the same limits at large n, their times stay close together.
+The 2.922x Release speedup at 2^28 (811.902775 ms for C versus 277.838580 ms for assembly) should be read with caution. The C kernel's time per element jumps from about 1.0 ns at 2^24 to about 3.0 ns at 2^28, while the assembly stays at about 1.0 ns. Since the two kernels are equal at the smaller sizes, this does not look like a difference in code quality. A likely cause is the machine's limited memory: the two vectors take about 4 GB on a machine with 7.34 GB usable RAM. The program times the C kernel first (right after initialization) and the assembly kernel second, so the C kernel may have absorbed a one-time cost such as paging or memory compression in its first run, which then gets averaged into its 20 runs. The Debug C time also rises at this size (about 4.5 ns per element versus 3.3 to 3.4 ns before), which is consistent with this. This was not tested separately (for example, by swapping the kernel order or discarding a warm-up run), so it remains a likely explanation rather than a confirmed one.
 
-**Scalar Loop Limitation:** Both kernels use a single accumulator, so each addsd must wait for the previous one to finish (a loop-carried dependency). Neither kernel uses wider SIMD (SSE2 packed or AVX) or unrolling with multiple accumulators. Which is why neither approaches the machine's peak floating-point throughput. Possible improvements are unrolling with several accumulators, or using packed instructions such as mulpd/addpd or AVX vfmadd231pd.
+**Effect of Vector Size:** The time grows roughly in proportion to n. From 2^20 to 2^24 is a 16x increase in elements, and the time rose by about 15.6x (C) and 16.2x (assembly) in Debug, and by about 15.1x (C) and 15.2x (assembly) in Release. From 2^24 to 2^28 (another 16x), the assembly kernel's time rose by about 15.4x in Debug and 16.5x in Release, which is again almost linear. The C kernel rose by about 21.6x in Debug and 47.7x in Release, which is the unusual jump discussed above. The time per element of the assembly kernel stays at about 1.0 to 1.1 ns across all three sizes, even though the 2 vectors (2*8 bytes * n = 16 MB, 256 MB, and 4 GB) are larger than a typical laptop CPU's cache at every size, so the kernel is streaming from main memory throughout. At 2^28, the assembly kernel reads about 4 GB in 0.278 s, or about 15.5 GB/s, which suggests the memory system keeps up with the loop, and that the serial chain of dependent additions is more likely the limiting factor than memory bandwidth.
 
-**Vector Size used for the Largest Test:** 2^28 (268,435,456 elements, about 4 GB for the two vectors). The requested 2^30 was reduced because it needs about 16 GB, which exceeds the available RAM.
+**Scalar Loop Limitation:** Both kernels use a single accumulator, so each addsd must wait for the previous one to finish (a loop-carried dependency). Neither kernel uses wider SIMD (SSE2 packed or AVX) or unrolling with multiple accumulators. This is why neither approaches the machine's peak floating-point throughput. Possible improvements are unrolling with several accumulators, or using packed instructions such as mulpd/addpd or AVX vfmadd231pd.
 
-**Conclusion:** The assembly kernel is [___]. For this memory-bound kernel, a good optimizing compiler produces code that is competitive with hand-written scalar assembly.
+**Vector Size used for the Largest Test:** 2^28 (268,435,456 elements, about 4 GB for the two vectors). The requested 2^30 was reduced because it needs about 16 GB, which exceeds the available RAM (7.34 GB usable).
+
+**Conclusion:** The assembly kernel was about 3.1x to 4.3x faster than the unoptimized C kernel in Debug mode, and essentially equal to the optimized C kernel in Release mode (about 1.01x at 2^20 and 2^24). The larger Release speedup at 2^28 is probably a memory or measurement effect rather than a real advantage of the assembly code. For this kernel, a good optimizing compiler produces code that is competitive with hand-written scalar assembly, and the real gains would come from restructuring the loop (multiple accumulators, packed SSE2, or AVX) rather than from writing the same scalar loop by hand.
 
 ## Video Demonstration
 
-<!-- Add 5–10 minute video link here -->
+https://drive.google.com/file/d/13zVVDv8t5EPjsnGVvbY5cjx35wewqACg/view?usp=sharing
